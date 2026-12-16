@@ -31,5 +31,10 @@ target 'RN0803' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # fmt 11.0.2 fails to compile as C++20 on Xcode 26.4+. RN 0.80 has no release with the fix (fmt 12.1.0).
+    installer.pods_project.targets.find { |target| target.name == 'fmt' }.build_configurations.each do |config|
+      config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+    end
   end
 end
