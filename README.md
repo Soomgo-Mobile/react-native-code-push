@@ -133,6 +133,25 @@ Then, edit `AppDelegate.swift` like below.
   }
 ```
 
+**(>= RN 0.88) If `bundleURL()` is in `SceneDelegate.swift`**
+
+Add the same line to the bridging header, then edit `bundleURL()` in `SceneDelegate.swift` instead of `AppDelegate.swift`.
+
+```diff
+  class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate {
+    // ...
+  
+    override func bundleURL() -> URL? {
+      #if DEBUG
+      RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+      #else
+-     Bundle.main.url(forResource: "main", withExtension: "jsbundle")
++     CodePush.bundleURL()
+      #endif
+    }
+  }
+```
+
 
 **Or if you have `AppDelegate.mm`**
 
