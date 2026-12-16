@@ -97,7 +97,7 @@
     "yazl": "^3.3.1"
   },
   "peerDependencies": {
-    "expo": ">=50.0.0",
+    "expo": ">=54.0.0",
     "react-native": "*",
     "ts-node": ">=10",
     "tsx": ">=4"

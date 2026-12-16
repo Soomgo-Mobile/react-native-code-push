@@ -9,19 +9,23 @@
 
 ### 🚀 New Architecture support
 
-Supports React Native 0.77 ~ 0.86.
+Supports React Native 0.80 ~ 0.88.
 
 > [!NOTE]
 > If you are using React Native 0.76 or lower, please use version `12.0.2` of this library.
+> If you are using React Native 0.77 ~ 0.79, please use the latest `13.x` version of this library.
 
 > [!IMPORTANT]
 > `13.0.0` migrates the native module to TurboModule. A `13.0.0` binary only runs OTA bundles built with `13.0.0` or later, so ship a new binary version and start its release history fresh when you upgrade.
+
+> [!IMPORTANT]
+> `14.0.0` drops React Native 0.77 ~ 0.79 and declares `InstallMode`, `SyncStatus`, `UpdateState`, `CheckFrequency` and `DeploymentStatus` as readonly objects instead of TypeScript enums, to match their runtime values. See [Enums](docs/api-js.md#enums) for the type changes you may need to make.
 
 (Tested on the React Native CLI template apps)
 
 ### ✅ Requirements
 
-- **React Native**: 0.77 or higher
+- **React Native**: 0.80 or higher
 - **iOS**: 15.5 or higher
 - **Android**: API level 16 or higher
 
@@ -91,7 +95,7 @@ of the pod.
 
 #### (2) Edit `AppDelegate` Code
 
-**If you have `AppDelegate.swift` (>= RN 0.77)**
+**If you have `AppDelegate.swift`**
 
 
 <details><summary>If your project doesn't have bridging header, please create a file.</summary>
@@ -115,10 +119,7 @@ Add the following line to the bridging header file. (e.g. `CodePushDemoApp-Bridg
 Then, edit `AppDelegate.swift` like below.
 
 ```diff
-  @main
-  class AppDelegate: RCTAppDelegate {
-    override func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
-  
+  class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
     // ...
   
     override func bundleURL() -> URL? {
@@ -180,7 +181,7 @@ Then, edit `AppDelegate.swift` like below.
 }
 ```
 
-**(RN 0.73+) If you have `MainApplication.kt`**
+**(RN 0.80 ~ 0.81) If you have `MainApplication.kt`**
 
 ```diff
 + import com.microsoft.codepush.react.CodePush
@@ -248,7 +249,7 @@ To export the embedded JS bundles for [diff update releases](docs/diff-updates.m
 > The plugin automatically handles all native iOS and Android code modifications. No manual editing of AppDelegate, MainApplication, or gradle files is required.
 
 **Requirements**
-Expo SDK: 50.0.0 or higher
+Expo SDK: 54.0.0 or higher
 
 
 ### 4. "CodePush-ify" Your App
