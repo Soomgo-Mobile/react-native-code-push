@@ -102,8 +102,8 @@ jobs:
         env:
           SPEEDRUN_POC_DIR: ${{ runner.temp }}/speedrun-poc
         run: |
-          curl -fsSL https://raw.githubusercontent.com/hubastard/speedrun/v0.4.4/install.sh -o "$RUNNER_TEMP/install-speedrun.sh"
-          SPEEDRUN_VERSION=v0.4.4 SPEEDRUN_DIR="$SPEEDRUN_POC_DIR" SPEEDRUN_NO_MODIFY_PATH=1 bash "$RUNNER_TEMP/install-speedrun.sh"
+          curl -fsSL https://raw.githubusercontent.com/hubastard/speedrun/v0.4.19/install.sh -o "$RUNNER_TEMP/install-speedrun.sh"
+          SPEEDRUN_VERSION=v0.4.19 SPEEDRUN_DIR="$SPEEDRUN_POC_DIR" SPEEDRUN_NO_MODIFY_PATH=1 bash "$RUNNER_TEMP/install-speedrun.sh"
           python3 e2e/speedrun-ci-poc.py
           echo "SPEEDRUN_POC_DIR=$SPEEDRUN_POC_DIR" >> "$GITHUB_ENV"
           echo "$SPEEDRUN_POC_DIR/bin" >> "$GITHUB_PATH"
@@ -231,8 +231,8 @@ jobs:
         env:
           SPEEDRUN_POC_DIR: ${{ runner.temp }}/speedrun-poc
         run: |
-          curl -fsSL https://raw.githubusercontent.com/hubastard/speedrun/v0.4.4/install.sh -o "$RUNNER_TEMP/install-speedrun.sh"
-          SPEEDRUN_VERSION=v0.4.4 SPEEDRUN_DIR="$SPEEDRUN_POC_DIR" SPEEDRUN_NO_MODIFY_PATH=1 bash "$RUNNER_TEMP/install-speedrun.sh"
+          curl -fsSL https://raw.githubusercontent.com/hubastard/speedrun/v0.4.19/install.sh -o "$RUNNER_TEMP/install-speedrun.sh"
+          SPEEDRUN_VERSION=v0.4.19 SPEEDRUN_DIR="$SPEEDRUN_POC_DIR" SPEEDRUN_NO_MODIFY_PATH=1 bash "$RUNNER_TEMP/install-speedrun.sh"
           python3 e2e/speedrun-ci-poc.py
           echo "SPEEDRUN_POC_DIR=$SPEEDRUN_POC_DIR" >> "$GITHUB_ENV"
           echo "$SPEEDRUN_POC_DIR/bin" >> "$GITHUB_PATH"
