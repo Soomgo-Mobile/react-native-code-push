@@ -99,6 +99,11 @@ describe('iOS init command - pure functions', () => {
         expect(modifiedContent).toContain('[CodePush bundleURL]');
         expect(modifiedContent).not.toContain('[[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];');
     });
+
+    it('should replace the Objective-C bundle URL when CodePush is already imported', () => {
+        const imported = objcTemplate.replace('#import "AppDelegate.h"\n', '#import "AppDelegate.h"\n#import <CodePush/CodePush.h>\n');
+        expect(modifyObjectiveCAppDelegate(imported)).toBe(modifyObjectiveCAppDelegate(objcTemplate));
+    });
 });
 
 // https://github.com/react-native-community/template/blob/0.88-stable/template/ios/HelloWorld/AppDelegate.swift
