@@ -63,13 +63,11 @@ export function findAppDelegate(searchPath: string) {
 
 export function modifyObjectiveCAppDelegate(appDelegateContent: string) {
     const IMPORT_STATEMENT = '#import <CodePush/CodePush.h>';
-    if (appDelegateContent.includes(IMPORT_STATEMENT)) {
-        console.log('log: AppDelegate already has CodePush imported.');
-        return appDelegateContent;
-    }
+    const contentWithImport = appDelegateContent.includes(IMPORT_STATEMENT)
+        ? appDelegateContent
+        : appDelegateContent.replace('#import "AppDelegate.h"\n', `#import "AppDelegate.h"\n${IMPORT_STATEMENT}\n`);
 
-    return appDelegateContent
-        .replace('#import "AppDelegate.h"\n', `#import "AppDelegate.h"\n${IMPORT_STATEMENT}\n`)
+    return contentWithImport
         .replace('[[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];', '[CodePush bundleURL];');
 }
 
