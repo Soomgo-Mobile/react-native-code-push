@@ -81,7 +81,7 @@ const setupSteps: SetupStep[] = [
   },
   {
     name: "configure-new-architecture",
-    description: "Configure new architecture (legacy for RN <= 0.76 by default)",
+    description: "Configure new architecture",
     run: configureNewArchitecture
   },
   {
@@ -137,9 +137,7 @@ async function main() {
       projectPath,
       forceRecreate: options.forceRecreate ?? false,
       skipPodInstall: options.skipPodInstall ?? false,
-      disableNewArchitecture:
-        (options.disableNewArchitecture ?? false) ||
-        shouldDisableNewArchitectureByDefault(normalizedVersion)
+      disableNewArchitecture: options.disableNewArchitecture ?? false
     };
 
     await runSetupExampleApp(context);
@@ -405,10 +403,6 @@ async function configureNewArchitecture(context: SetupContext): Promise<void> {
 
     return `${envLine}\n${content}`;
   });
-}
-
-function shouldDisableNewArchitectureByDefault(rnVersion: string): boolean {
-  return semver.lt(rnVersion, "0.77.0");
 }
 
 async function configureLocalCodeLink(context: SetupContext): Promise<void> {
