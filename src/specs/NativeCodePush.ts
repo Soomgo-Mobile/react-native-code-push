@@ -1,9 +1,5 @@
 import { TurboModuleRegistry } from 'react-native';
-import type { TurboModule } from 'react-native';
-import type {
-  EventEmitter,
-  UnsafeObject,
-} from 'react-native/Libraries/Types/CodegenTypes';
+import type { CodegenTypes, TurboModule } from 'react-native';
 
 export type DownloadProgress = {
   receivedBytes: number;
@@ -11,17 +7,17 @@ export type DownloadProgress = {
 };
 
 export interface Spec extends TurboModule {
-  downloadUpdate(updatePackage: UnsafeObject, notifyProgress: boolean): Promise<UnsafeObject>;
-  getConfiguration(): Promise<UnsafeObject>;
-  getUpdateMetadata(updateState: number): Promise<UnsafeObject | null>;
-  getNewStatusReport(): Promise<UnsafeObject | null>;
+  downloadUpdate(updatePackage: CodegenTypes.UnsafeObject, notifyProgress: boolean): Promise<CodegenTypes.UnsafeObject>;
+  getConfiguration(): Promise<CodegenTypes.UnsafeObject>;
+  getUpdateMetadata(updateState: number): Promise<CodegenTypes.UnsafeObject | null>;
+  getNewStatusReport(): Promise<CodegenTypes.UnsafeObject | null>;
   installUpdate(
-    updatePackage: UnsafeObject,
+    updatePackage: CodegenTypes.UnsafeObject,
     installMode: number,
     minimumBackgroundDuration: number,
   ): Promise<void>;
   isFailedUpdate(packageHash: string): Promise<boolean>;
-  getLatestRollbackInfo(): Promise<UnsafeObject | null>;
+  getLatestRollbackInfo(): Promise<CodegenTypes.UnsafeObject | null>;
   setLatestRollbackInfo(packageHash: string): Promise<void>;
   isFirstRun(packageHash: string): Promise<boolean>;
   notifyApplicationReady(): Promise<void>;
@@ -29,15 +25,15 @@ export interface Spec extends TurboModule {
   disallow(): void;
   clearPendingRestart(): void;
   restartApp(onlyIfUpdateIsPending: boolean): void;
-  recordStatusReported(statusReport: UnsafeObject): void;
-  saveStatusReportForRetry(statusReport: UnsafeObject): void;
+  recordStatusReported(statusReport: CodegenTypes.UnsafeObject): void;
+  saveStatusReportForRetry(statusReport: CodegenTypes.UnsafeObject): void;
   clearUpdates(): void;
 
-  readonly onDownloadProgress: EventEmitter<DownloadProgress>;
+  readonly onDownloadProgress: CodegenTypes.EventEmitter<DownloadProgress>;
 }
 
 export function getNativeCodePushTurboModule(): Spec | null {
-  return TurboModuleRegistry.get<Spec>('CodePush');
+  return TurboModuleRegistry.get<Spec>('CodePush') ?? null;
 }
 
 export default getNativeCodePushTurboModule();

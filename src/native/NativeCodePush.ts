@@ -114,7 +114,9 @@ function addDownloadProgressListener(
   }
 
   const eventEmitter = new NativeEventEmitter(legacyModule);
-  return eventEmitter.addListener(DOWNLOAD_PROGRESS_EVENT_NAME, listener);
+  return eventEmitter.addListener(DOWNLOAD_PROGRESS_EVENT_NAME, (progress) =>
+    listener(progress as DownloadProgress),
+  );
 }
 
 function createNativeCodePush() {
