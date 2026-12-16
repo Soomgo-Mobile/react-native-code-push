@@ -596,6 +596,15 @@ A diff that fails falls back to the patch archive, and a patch archive that fail
 
 The CodePush API includes the following enums which can be used to customize the update experience:
 
+These are plain readonly objects at runtime, and since `14.0.0` the typings declare them that way: each name is both the object and the union of its values (`codePush.SyncStatus` is `0 | 1 | ... | 8`). Comparisons, `switch` statements, passing members as options and annotations such as `let status: codePush.SyncStatus` work as before. These uses compiled with the earlier enum typings and no longer do:
+
+* Using a member as a type, such as `let status: codePush.SyncStatus.UP_TO_DATE`. Write `typeof codePush.SyncStatus.UP_TO_DATE` instead.
+* Reading a name by value, such as `codePush.SyncStatus[status]`. This always gave `undefined` at runtime, because the objects have no reverse mapping. Keep your own lookup if you need the name, for example `Object.keys(codePush.SyncStatus).find((key) => codePush.SyncStatus[key as keyof typeof codePush.SyncStatus] === status)`.
+* Letting a mutable variable or state infer its type from one member, such as `let mode = codePush.InstallMode.IMMEDIATE` or `useState(codePush.SyncStatus.UP_TO_DATE)`, and then assigning another member. The inferred type is now that single value, so annotate it: `let mode: codePush.InstallMode = ...` or `useState<codePush.SyncStatus>(...)`.
+* Passing a plain `number`, such as `codePush.sync({ installMode: n })` with `n: number`. Declare `n` as `codePush.InstallMode`.
+
+`DeploymentStatus` values are strings (`"DeploymentFailed"` and `"DeploymentSucceeded"`), which the earlier typings declared as numbers.
+
 ##### InstallMode
 
 This enum specifies when you would like an installed update to actually be applied, and can be passed to either the `sync` or `LocalPackage.install` methods. It includes the following values:

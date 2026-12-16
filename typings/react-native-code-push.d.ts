@@ -612,16 +612,16 @@ declare namespace CodePush {
     /**
      * Indicates when you would like an installed update to actually be applied.
      */
-    enum InstallMode {
+    const InstallMode: {
         /**
          * Indicates that you want to install the update and restart the app immediately.
          */
-        IMMEDIATE,
+        readonly IMMEDIATE: 0;
 
         /**
          * Indicates that you want to install the update, but not forcibly restart the app.
          */
-        ON_NEXT_RESTART,
+        readonly ON_NEXT_RESTART: 1;
 
         /**
          * Indicates that you want to install the update, but don't want to restart the app until the next time
@@ -629,127 +629,132 @@ declare namespace CodePush {
          * but you can get the update in front of them sooner then having to wait for the next natural restart.
          * This value is appropriate for silent installs that can be applied on resume in a non-invasive way.
          */
-        ON_NEXT_RESUME,
+        readonly ON_NEXT_RESUME: 2;
 
         /**
          * Indicates that you want to install the update when the app is in the background,
          * but only after it has been in the background for "minimumBackgroundDuration" seconds (0 by default),
          * so that user context isn't lost unless the app suspension is long enough to not matter.
          */
-        ON_NEXT_SUSPEND
-    }
+        readonly ON_NEXT_SUSPEND: 3;
+    };
+    type InstallMode = typeof InstallMode[keyof typeof InstallMode];
 
     /**
      * Indicates the current status of a sync operation.
      */
-    enum SyncStatus {
+    const SyncStatus: {
         /**
          * The app is up-to-date with the CodePush server.
          */
-        UP_TO_DATE,
+        readonly UP_TO_DATE: 0;
 
         /**
          * An available update has been installed and will be run either immediately after the
          * syncStatusChangedCallback function returns or the next time the app resumes/restarts,
          * depending on the InstallMode specified in SyncOptions
          */
-        UPDATE_INSTALLED,
+        readonly UPDATE_INSTALLED: 1;
 
         /**
          * The app had an optional update which the end user chose to ignore.
          * (This is only applicable when the updateDialog is used)
          */
-        UPDATE_IGNORED,
+        readonly UPDATE_IGNORED: 2;
 
         /**
          * The sync operation encountered an unknown error.
          */
-        UNKNOWN_ERROR,
+        readonly UNKNOWN_ERROR: 3;
 
         /**
          * There is an ongoing sync operation running which prevents the current call from being executed.
          */
-        SYNC_IN_PROGRESS,
+        readonly SYNC_IN_PROGRESS: 4;
 
         /**
          * The CodePush server is being queried for an update.
          */
-        CHECKING_FOR_UPDATE,
+        readonly CHECKING_FOR_UPDATE: 5;
 
         /**
          * An update is available, and a confirmation dialog was shown
          * to the end user. (This is only applicable when the updateDialog is used)
          */
-        AWAITING_USER_ACTION,
+        readonly AWAITING_USER_ACTION: 6;
 
         /**
          * An available update is being downloaded from the CodePush server.
          */
-        DOWNLOADING_PACKAGE,
+        readonly DOWNLOADING_PACKAGE: 7;
 
         /**
          * An available update was downloaded and is about to be installed.
          */
-        INSTALLING_UPDATE
-    }
+        readonly INSTALLING_UPDATE: 8;
+    };
+    type SyncStatus = typeof SyncStatus[keyof typeof SyncStatus];
 
     /**
      * Indicates the state that an update is currently in.
      */
-    enum UpdateState {
+    const UpdateState: {
         /**
          * Indicates that an update represents the
          * version of the app that is currently running.
          */
-        RUNNING,
+        readonly RUNNING: 0;
 
         /**
          * Indicates that an update has been installed, but the
          * app hasn't been restarted yet in order to apply it.
          */
-        PENDING,
+        readonly PENDING: 1;
 
         /**
          * Indicates that an update represents the latest available
          * release, and can be either currently running or pending.
          */
-        LATEST
-    }
+        readonly LATEST: 2;
+    };
+    type UpdateState = typeof UpdateState[keyof typeof UpdateState];
 
     /**
      * Indicates the status of a deployment (after installing and restarting).
      */
-    enum DeploymentStatus {
+    const DeploymentStatus: {
         /**
          * The deployment failed (and was rolled back).
          */
-        FAILED,
+        readonly FAILED: "DeploymentFailed";
 
         /**
          * The deployment succeeded.
          */
-        SUCCEEDED
-    }
+        readonly SUCCEEDED: "DeploymentSucceeded";
+    };
+    type DeploymentStatus = typeof DeploymentStatus[keyof typeof DeploymentStatus];
 
     /**
      * Indicates when you would like to check for (and install) updates from the CodePush server.
      */
-    enum CheckFrequency {
+    const CheckFrequency: {
         /**
          * When the app is fully initialized (or more specifically, when the root component is mounted).
          */
-        ON_APP_START,
+        readonly ON_APP_START: 0;
 
         /**
          * When the app re-enters the foreground.
          */
-        ON_APP_RESUME,
+        readonly ON_APP_RESUME: 1;
 
         /**
          * Don't automatically check for updates, but only do it when codePush.sync() is manually called inside app code.
          */
-        MANUAL
-    }
+        readonly MANUAL: 2;
+    };
+    type CheckFrequency = typeof CheckFrequency[keyof typeof CheckFrequency];
 }
 
 export default CodePush;
