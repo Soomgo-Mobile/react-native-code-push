@@ -35,7 +35,11 @@ appId: ${APP_ID}
     timeout: 30000
 - assertVisible: "React Native.*"
 
-- tapOn: "Get update metadata"
-- waitForAnimationToEnd:
-    timeout: 3000
-- assertVisible: "METADATA_V1.1.5"
+# Right after the reload on resume, iOS can drop the first tap on this button.
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: "Get update metadata"
+      - extendedWaitUntil:
+          visible: "METADATA_V1.1.5"
+          timeout: 3000
