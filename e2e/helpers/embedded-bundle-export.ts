@@ -44,6 +44,8 @@ export interface EmbeddedBundleExportContext {
   platform: Platform;
   /** Android package name or iOS bundle identifier of the installed app. */
   appId: string;
+  /** iOS simulator UDID the app is installed on; Android uses the one connected device. */
+  device?: string;
   /** Binary version every release of this run targets. */
   binaryVersion: string;
   /** A run that built nothing has no build products of its own to check. */
@@ -55,7 +57,7 @@ export interface EmbeddedBundleExportContext {
  * the record beside it describes that same bundle and this binary version.
  */
 export function assertExportedBundleMatchesBinary(context: EmbeddedBundleExportContext): void {
-  const { appPath, platform, appId, binaryVersion, buildSkipped } = context;
+  const { appPath, platform, appId, device, binaryVersion, buildSkipped } = context;
 
   if (!appliesExportHook(appPath, platform)) {
     console.log(
@@ -79,7 +81,7 @@ export function assertExportedBundleMatchesBinary(context: EmbeddedBundleExportC
 
   let embeddedBundlePath: string;
   try {
-    embeddedBundlePath = extractBinaryBundle(platform, appId);
+    embeddedBundlePath = extractBinaryBundle(platform, appId, device);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     reportMissing(buildSkipped, `the bundle inside the installed app could not be read (${message})`);

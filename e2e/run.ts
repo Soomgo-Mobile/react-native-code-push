@@ -173,6 +173,7 @@ async function main() {
         appPath,
         platform,
         appId,
+        device,
         binaryVersion: "1.0.0",
         buildSkipped: maestroOnly,
       });
@@ -512,6 +513,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
     framework,
     releaseIdentifier,
     appId,
+    device,
     excludeTimingSensitive,
     cleanMockData: () => cleanMockData(platform),
     runMaestro: (flowPath, flowEnv) => runMaestro(flowPath, platform, appId, device, flowEnv),
@@ -526,6 +528,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
     framework,
     releaseIdentifier,
     appId,
+    device,
     cleanMockData: () => cleanMockData(platform),
     runMaestro: (flowPath, flowEnv) => runMaestro(flowPath, platform, appId, device, flowEnv),
     withRetry: (label, action) => withRetry(label, retryCount, retryDelayMs, action),

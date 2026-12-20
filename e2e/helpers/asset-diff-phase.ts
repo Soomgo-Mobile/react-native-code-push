@@ -57,6 +57,8 @@ export interface AssetDiffPhaseContext {
   releaseIdentifier: string;
   /** Android package name or iOS bundle identifier of the installed app. */
   appId: string;
+  /** iOS simulator UDID the app is installed on; Android uses the one connected device. */
+  device?: string;
   /** Empties the served mock data, so each scenario starts from an empty server. */
   cleanMockData: () => void;
   runMaestro: (flowPath: string, flowEnv: Record<string, string>) => Promise<void>;
@@ -86,7 +88,7 @@ export async function runAssetDiffPhase(context: AssetDiffPhaseContext): Promise
   // Every release of this phase carries a patch archive, and that patch only applies to
   // the exact bundle that shipped inside the app binary - extracted from the installed
   // app, exactly as the binary patch phase does.
-  const binaryBundlePath = extractBinaryBundle(platform, context.appId);
+  const binaryBundlePath = extractBinaryBundle(platform, context.appId, context.device);
 
   // Every release of this phase ships the shared asset plus one asset of its own, so a
   // base and its update always share one asset (what makes the diff smaller than the

@@ -54,6 +54,8 @@ export interface BinaryPatchPhaseContext {
   releaseIdentifier: string;
   /** Android package name or iOS bundle identifier of the installed app. */
   appId: string;
+  /** iOS simulator UDID the app is installed on; Android uses the one connected device. */
+  device?: string;
   excludeTimingSensitive: boolean;
   /** Empties the served mock data, so each scenario starts from an empty server. */
   cleanMockData: () => void;
@@ -83,7 +85,7 @@ export async function runBinaryPatchPhase(context: BinaryPatchPhaseContext): Pro
   // A patch only applies to the exact bundle that shipped inside the app binary, so the
   // base is taken out of the app that is installed on the device rather than out of a
   // build directory.
-  const binaryBundlePath = extractBinaryBundle(platform, appId);
+  const binaryBundlePath = extractBinaryBundle(platform, appId, context.device);
   // Filled in by the first scenario: a real JS bundle of this app that is not the one in
   // the binary, which is what a release built against a stale binary patches against.
   const staleBaseBundlePath = path.join(WORK_DIR, "stale-base", jsBundleName);
