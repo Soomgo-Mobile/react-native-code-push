@@ -5,7 +5,7 @@ import fs from "fs";
 import { getAppPath, getAppSourceEntryPath, getMockDataDir, getMockServerPort, WORK_DIR } from "./config";
 import { prepareConfig, removeLocalConfig, restoreConfig } from "./helpers/prepare-config";
 import { prepareBundle, runCodePushCommand, setReleasingBundle, setReleaseMarker, clearReleaseMarker, getCodePushReleaseArgs } from "./helpers/prepare-bundle";
-import { buildApp } from "./helpers/build-app";
+import { buildApp, resolveSimulator } from "./helpers/build-app";
 import { startMockServer, stopMockServer } from "./mock-server/server";
 import { assertArtifactStorageLayout, clearArtifactLog } from "./helpers/artifact-storage";
 import { assertFullArchivesOnly, startRecordingDownloads } from "./helpers/download-order";
@@ -74,7 +74,7 @@ const program = new Command()
   .requiredOption("--app <name>", "Example app name (e.g. RN0840RC5)")
   .requiredOption("--platform <type>", "Platform: ios, android, or both to run them side by side")
   .option("--framework <type>", "Framework: expo")
-  .option("--simulator <name>", "iOS simulator name (default: booted)")
+  .option("--simulator <name>", "iOS simulator name or UDID (default: booted)")
   .option("--maestro-only", "Skip build, only run test flows", false)
   .option(
     "--exclude-timing-sensitive",
@@ -83,13 +83,13 @@ const program = new Command()
   )
   .option(
     "--retry-count <count>",
-    "Retry attempts for each Maestro execution block",
+    "Retry attempts for each flow execution block",
     parseRetryCountOption,
     1,
   )
   .option(
     "--retry-delay-sec <seconds>",
-    "Delay between Maestro retries in seconds",
+    "Delay between flow retries in seconds",
     parseRetryDelaySecOption,
     10,
   );
@@ -163,6 +163,8 @@ async function main() {
       }
 
       const appId = getAppId(appPath, platform);
+      // The flows run on the simulator the app was built for, not whichever one is booted.
+      const device = platform === "ios" ? resolveSimulator(options.simulator).udid : undefined;
 
       // The export hooks run inside the build that was just made, so what they wrote is
       // checked against that build's binary before the run goes on to release anything.
@@ -180,6 +182,7 @@ async function main() {
         platform,
         framework: options.framework,
         appId,
+        device,
         releaseIdentifier,
         retryCount: options.retryCount,
         retryDelayMs,
@@ -232,6 +235,8 @@ interface PlatformRunContext {
   framework?: "expo";
   /** Android package name or iOS bundle identifier of the installed app. */
   appId: string;
+  /** iOS simulator UDID the flows run on; Android uses the one connected device. */
+  device?: string;
   /** Identifier the app reads its release history under. */
   releaseIdentifier: string;
   retryCount: number;
@@ -252,6 +257,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
     platform,
     framework,
     appId,
+    device,
     releaseIdentifier,
     retryCount,
     retryDelayMs,
@@ -279,7 +285,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
   const flowsDir = path.resolve(__dirname, "flows");
   await withRetry("run-maestro: phase 1", retryCount, retryDelayMs, async () => {
     startRecordingDownloads(platform);
-    await runMaestro(flowsDir, platform, appId);
+    await runMaestro(flowsDir, platform, appId, device);
     assertFullArchivesOnly(fullOnlyRelease, platform);
   });
 
@@ -302,7 +308,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
     "run-maestro: phase 2 (rollback to binary)",
     retryCount,
     retryDelayMs,
-    () => runMaestro(rollbackDir, platform, appId),
+    () => runMaestro(rollbackDir, platform, appId, device),
   );
 
   // 8. Prepare partial rollback: release 1.0.1 + 1.0.2 with different hashes
@@ -348,7 +354,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
     "run-maestro: partial rollback — update to 1.0.2",
     retryCount,
     retryDelayMs,
-    () => runMaestro(updateFlow, platform, appId),
+    () => runMaestro(updateFlow, platform, appId, device),
   );
 
   // 10. Run Maestro — rollback from 1.0.2 to 1.0.1
@@ -368,7 +374,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
         "-e", "true",
       ]);
 
-      await runMaestro(updateFlow, platform, appId);
+      await runMaestro(updateFlow, platform, appId, device);
 
       await runCodePushCommand(appPath, platform, [
         "update-history",
@@ -378,7 +384,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
         "-e", "false",
       ]);
 
-      await runMaestro(rollbackFlow, platform, appId);
+      await runMaestro(rollbackFlow, platform, appId, device);
     },
   );
 
@@ -456,7 +462,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
       `run-maestro: optional update (${scenario.name})`,
       retryCount,
       retryDelayMs,
-      () => runMaestro(scenario.flowPath, platform, appId),
+      () => runMaestro(scenario.flowPath, platform, appId, device),
     );
   }
 
@@ -494,7 +500,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
       `run-maestro: updateDialog alert (${scenario.name})`,
       retryCount,
       retryDelayMs,
-      () => runMaestro(scenario.flowPath, platform, appId),
+      () => runMaestro(scenario.flowPath, platform, appId, device),
     );
   }
 
@@ -508,7 +514,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
     appId,
     excludeTimingSensitive,
     cleanMockData: () => cleanMockData(platform),
-    runMaestro: (flowPath, flowEnv) => runMaestro(flowPath, platform, appId, flowEnv),
+    runMaestro: (flowPath, flowEnv) => runMaestro(flowPath, platform, appId, device, flowEnv),
     withRetry: (label, action) => withRetry(label, retryCount, retryDelayMs, action),
   });
 
@@ -521,7 +527,7 @@ async function runPlatformScenarios(context: PlatformRunContext): Promise<void> 
     releaseIdentifier,
     appId,
     cleanMockData: () => cleanMockData(platform),
-    runMaestro: (flowPath, flowEnv) => runMaestro(flowPath, platform, appId, flowEnv),
+    runMaestro: (flowPath, flowEnv) => runMaestro(flowPath, platform, appId, device, flowEnv),
     withRetry: (label, action) => withRetry(label, retryCount, retryDelayMs, action),
   });
 }
@@ -689,48 +695,30 @@ function runMaestro(
   flowsDir: string,
   platform: Platform,
   appId: string,
+  device: string | undefined,
   flowEnv: Record<string, string> = {},
 ): Promise<void> {
   // Scenarios that differ only in what the installed update should say reuse one flow and
-  // are told the difference through the flow environment. maestro-runner refuses a mix of
-  // the long and the short flag, so each runner is passed the form it is already given.
-  const flowEnvArgs = (flag: string) =>
-    Object.entries(flowEnv).flatMap(([name, value]) => [flag, `${name}=${value}`]);
-
-  if (platform === "ios") {
-    const args = [
-      "test",
-      "--platform", "ios",
-      "-e", `APP_ID=${appId}`,
-      ...flowEnvArgs("-e"),
-      flowsDir,
-    ];
-    console.log(`[command] maestro ${args.join(" ")}`);
-
-    return new Promise((resolve, reject) => {
-      const child = spawn("maestro", args, { stdio: "inherit" });
-      child.on("error", reject);
-      child.on("close", (code) => {
-        if (code === 0) resolve();
-        else reject(new Error(`maestro tests failed (exit code: ${code})`));
-      });
-    });
-  }
-
-  // Root directory for maestro-runner report outputs.
-  const reportRootDir = path.resolve(__dirname, "reports");
-  fs.mkdirSync(reportRootDir, { recursive: true });
-  const args = ["--platform", "android"];
-  args.push("test", "--output", reportRootDir, "--env", `APP_ID=${appId}`, ...flowEnvArgs("--env"), flowsDir);
-
-  console.log(`[command] maestro-runner ${args.join(" ")}`);
+  // are told the difference through the flow environment.
+  const args = [
+    "test",
+    "--platform", platform,
+    ...(device ? ["--device", device] : []),
+    // iOS defaults to 10x animations, under which the update flows failed intermittently.
+    ...(platform === "ios" ? ["--animations", "normal"] : []),
+    "--debug-output", path.resolve(__dirname, "reports", "debug", platform),
+    "-e", `APP_ID=${appId}`,
+    ...Object.entries(flowEnv).flatMap(([name, value]) => ["-e", `${name}=${value}`]),
+    flowsDir,
+  ];
+  console.log(`[command] speedrun ${args.join(" ")}`);
 
   return new Promise((resolve, reject) => {
-    const child = spawn("maestro-runner", args, { stdio: "inherit" });
+    const child = spawn("speedrun", args, { stdio: "inherit" });
     child.on("error", reject);
     child.on("close", (code) => {
       if (code === 0) resolve();
-      else reject(new Error(`maestro-runner tests failed (exit code: ${code})`));
+      else reject(new Error(`speedrun tests failed (exit code: ${code})`));
     });
   });
 }
