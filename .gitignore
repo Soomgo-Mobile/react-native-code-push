@@ -176,9 +176,6 @@ e2e/.work/
 # E2E runner debug output (speedrun --debug-output)
 e2e/reports/
 
-# maestro-runner iOS driver artifacts
-drivers
-
 # hdiffz/hpatchz built by scripts/binary-patch/build-hdiffpatch.sh
 .hdiffpatch-tools/
 
