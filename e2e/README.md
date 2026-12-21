@@ -1,12 +1,11 @@
 # E2E Testing Guide
 
-End-to-end tests for `react-native-code-push` using [Maestro](https://github.com/mobile-dev-inc/Maestro) on iOS and [maestro-runner](https://github.com/devicelab-dev/maestro-runner) on Android.
+End-to-end tests for `react-native-code-push` using [Speedrun](https://github.com/hubastard/speedrun) on both iOS and Android. The flows are written in Maestro's YAML format, which Speedrun runs as is.
 
 ## Prerequisites
 
 - **Node.js** (v18+)
-- **Maestro CLI (iOS)** — `curl -Ls "https://get.maestro.mobile.dev" | bash`
-- **maestro-runner (Android)** — `curl -fsSL https://open.devicelab.dev/install/maestro-runner | bash`
+- **Speedrun** (CI pins v0.4.19) — `curl -fsSL https://raw.githubusercontent.com/hubastard/speedrun/v0.4.19/install.sh | SPEEDRUN_VERSION=v0.4.19 bash`
 - **iOS**: Xcode with a booted iOS Simulator
 - **Android**: Android SDK with a running emulator or a connected device
 - An example app set up under `Examples/` (e.g. `RN0840`)
@@ -51,11 +50,11 @@ its `node_modules`, and the one-time watchman reset and library sync.
 
 Both pipelines write to one terminal. The runner's own phase banners and the mock server lines
 carry the platform they belong to; output from the processes they spawn — gradle, xcodebuild,
-maestro — arrives as it is. A failing platform does not cut the other one short: both verdicts
+speedrun — arrives as it is. A failing platform does not cut the other one short: both verdicts
 are reported and the run exits non-zero if either failed.
 
 Running both halves the wall clock at the cost of sharing one machine's CPU between two
-simulators, two bundlers and two Maestro drivers. If the timing-sensitive scenarios start
+simulators, two bundlers and two Speedrun agents. If the timing-sensitive scenarios start
 flaking under that load, `--exclude-timing-sensitive` and `--retry-count` are the levers.
 
 ## CLI Options
@@ -65,8 +64,8 @@ flaking under that load, `--exclude-timing-sensitive` and `--retry-count` are th
 | `--app <name>` | Yes | Example app directory name (e.g. `RN0840`) |
 | `--platform <type>` | Yes | `ios`, `android`, or `both` to run the two platforms side by side |
 | `--framework <type>` | No | Use `expo` for Expo example apps |
-| `--simulator <name>` | No | iOS simulator name (auto-detects booted simulator, defaults to "iPhone 16") |
-| `--maestro-only` | No | Skip build step, only run test flows |
+| `--simulator <name>` | No | iOS simulator name or UDID (auto-detects booted simulator, defaults to "iPhone 16"). The app is built for and the flows run on this simulator |
+| `--maestro-only` | No | Skip build step, only run test flows (name kept from the Maestro era) |
 | `--exclude-timing-sensitive` | No | Skip timing-sensitive optional scenarios (`03`, `04`, `06`). Default: off, so local runs include them |
 
 ## What It Does
@@ -79,7 +78,7 @@ The test runner (`e2e/run.ts`) executes these phases in order:
 2. **Build app** — Builds the example app in Release mode and installs it on the simulator/emulator. The export hooks run inside that build, so the bundle they wrote out is then compared with the bundle inside the built app, and the `binary-patch-base.json` record beside it is checked against the same hash and binary version. The check runs only for an app that applies the hook for the platform being built (`codepush-export.gradle` in its `android/app/build.gradle`, `export-embedded-bundle.sh` as an Xcode build phase) — `RN0840` is the one that does today, and every other app is skipped with a log line. For an app that does apply it, a missing or mismatched export fails the run. A `--maestro-only` run builds nothing of its own, so it too is skipped when it finds no export.
 3. **Prepare bundle** — Creates release history and bundles v1.0.1 using `npx code-push release`.
 4. **Start mock server** — Starts a local HTTP server that serves bundles and release history JSON: port 18081 for iOS, 18082 for Android.
-5. **Run test flows** — Uses Maestro on iOS and maestro-runner on Android:
+5. **Run test flows** — Uses `speedrun test` on both platforms. iOS runs with `--animations normal`; on failure, Speedrun's debug output is under `e2e/reports/debug/<platform>/`:
    - `01-app-launch` — Verifies the app launches and UI elements are present.
    - `02-restart-no-crash` — Taps Restart, confirms app doesn't crash.
    - `03-update-flow` — Clears any previous update, triggers sync, verifies update installs (shows "UPDATED!") and metadata shows `METADATA_V1.0.1`.
@@ -164,7 +163,7 @@ e2e/
 ├── flows-binary-patch/     # Phase 6: binary patch install and fallback
 ├── flows-asset-diff/       # Phase 7: asset diff install on top of an installed update
 └── scripts/
-    └── sleep.js            # Maestro runScript helper for deterministic waits
+    └── sleep.js            # runScript helper for deterministic waits
 ```
 
 ### Mock Server
@@ -188,6 +187,6 @@ When creating multiple releases with identical source code (e.g. v1.0.1 and v1.0
 ## Troubleshooting
 
 - **Build fails with signing error (iOS)**: The setup script sets `SUPPORTED_PLATFORMS = iphonesimulator` and disables code signing. Make sure the example app was set up with `scripts/setupExampleApp`.
-- **Maestro/maestro-runner can't find the app**: Ensure the simulator/emulator is booted before running. For iOS, the script auto-detects the booted simulator.
+- **Speedrun can't find the app**: Ensure the simulator/emulator is booted before running. For iOS, the script auto-detects the booted simulator.
 - **Android network error**: Android emulators use `10.0.2.2` to reach the host machine's localhost. This is handled automatically by the config. A phone connected over adb has no such alias, so the runner forwards the mock server port onto the device (`adb reverse`) and points the app at its own localhost instead. Set `E2E_ANDROID_MOCK_SERVER_HOST` to override either default.
 - **Update not applying**: Check that the mock server is running (18081 for iOS, 18082 for Android) and that `mock-server/data/{platform}/` contains the expected bundle and history files.

@@ -16,7 +16,7 @@ import os from "os";
 import path from "path";
 import { Command } from "commander";
 import { getAppPath, getMockDataDir } from "./config";
-import { buildApp } from "./helpers/build-app";
+import { buildApp, resolveSimulator } from "./helpers/build-app";
 import { prepareConfig } from "./helpers/prepare-config";
 import { prepareBundle } from "./helpers/prepare-bundle";
 import { startMockServer, stopMockServer } from "./mock-server/server";
@@ -161,14 +161,15 @@ async function reportCrashEvidence(
 }
 
 function runMaestro(flowsDir: string, platform: Platform, appId: string): Promise<void> {
-  if (platform === "ios") {
-    return run("maestro", ["test", "--platform", "ios", "-e", `APP_ID=${appId}`, flowsDir]);
-  }
-  return run("maestro-runner", [
-    "--platform", "android",
+  return run("speedrun", [
     "test",
-    "--output", path.resolve(__dirname, "reports"),
-    "--env", `APP_ID=${appId}`,
+    "--platform", platform,
+    // Same simulator buildApp installs to when it is given none: the booted one.
+    ...(platform === "ios"
+      ? ["--device", resolveSimulator().udid, "--animations", "normal"]
+      : []),
+    "--debug-output", path.resolve(__dirname, "reports", "debug", platform),
+    "-e", `APP_ID=${appId}`,
     flowsDir,
   ]);
 }

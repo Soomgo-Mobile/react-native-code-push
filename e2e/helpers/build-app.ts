@@ -199,7 +199,7 @@ function resolveExpoScheme(appPath: string, workspacePath: string, appName: stri
   }
 }
 
-function resolveSimulator(simulator?: string): IOSSimulator {
+export function resolveSimulator(simulator?: string): IOSSimulator {
   const booted = getBootedSimulator();
   if (simulator == null || simulator.length === 0) {
     if (!booted) {

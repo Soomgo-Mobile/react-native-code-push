@@ -49,9 +49,10 @@ export function sha256OfFile(filePath: string): string {
  * Copies the JS bundle out of the app binary that is installed on the device.
  *
  * @param appId {string} Android package name or iOS bundle identifier
+ * @param device {string} iOS simulator UDID; the booted one when omitted
  * @return path to the extracted bundle, ready to pass to `--binary-bundle-path`
  */
-export function extractBinaryBundle(platform: Platform, appId: string): string {
+export function extractBinaryBundle(platform: Platform, appId: string, device?: string): string {
   const bundleName = getJsBundleName(platform);
   const destDir = path.join(WORK_DIR, "binary-bundle", platform);
   fs.rmSync(destDir, { recursive: true, force: true });
@@ -61,7 +62,7 @@ export function extractBinaryBundle(platform: Platform, appId: string): string {
   if (platform === "android") {
     extractAndroidBinaryBundle(appId, bundleName, destPath, destDir);
   } else {
-    extractIosBinaryBundle(appId, bundleName, destPath);
+    extractIosBinaryBundle(appId, bundleName, destPath, device ?? "booted");
   }
 
   const size = fs.statSync(destPath).size;
@@ -102,8 +103,8 @@ function extractAndroidBinaryBundle(
   }
 }
 
-function extractIosBinaryBundle(appId: string, bundleName: string, destPath: string): void {
-  const appContainer = execFileSync("xcrun", ["simctl", "get_app_container", "booted", appId, "app"], {
+function extractIosBinaryBundle(appId: string, bundleName: string, destPath: string, device: string): void {
+  const appContainer = execFileSync("xcrun", ["simctl", "get_app_container", device, appId, "app"], {
     encoding: "utf8",
   }).trim();
 

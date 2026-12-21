@@ -173,11 +173,8 @@ e2e/mock-server/data/
 # E2E scratch files (extracted binary bundles, artifact records)
 e2e/.work/
 
-# maestro-runner report directory
+# E2E runner debug output (speedrun --debug-output)
 e2e/reports/
-
-# maestro-runner iOS driver artifacts
-drivers
 
 # hdiffz/hpatchz built by scripts/binary-patch/build-hdiffpatch.sh
 .hdiffpatch-tools/
