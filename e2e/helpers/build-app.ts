@@ -51,32 +51,24 @@ function getBootedSimulator(): IOSSimulator | undefined {
 
 async function buildIos(appPath: string, simulator?: string): Promise<void> {
   if (isExpoApp(appPath)) {
-    await buildExpoIosWithoutLaunch(appPath, simulator);
+    await ensureExpoIosNativeProjectReady(appPath);
+    await buildAndInstallIos(appPath, getExpoAppName(appPath), simulator);
     return;
   }
 
   console.log(`[command] npm run setup:pods (cwd: ${appPath})`);
   await executeCommand("npm", ["run", "setup:pods"], appPath);
 
+  // Not `react-native run-ios`: it takes a simulator that `xcdevice list` has not discovered yet
+  // for a physical device, fails to install with devicectl, and still exits 0.
   const sim = simulator ?? getBootedSimulator()?.name ?? DEFAULT_SIMULATOR;
-  const targetSimulator = resolveSimulator(sim);
-  const args = [
-    "react-native", "run-ios",
-    "--mode", "Release",
-    "--no-packager",
-    "--udid", targetSimulator.udid,
-  ];
-  console.log(`[command] npx ${args.join(" ")} (cwd: ${appPath})`);
-  return executeCommand("npx", args, appPath);
+  await buildAndInstallIos(appPath, path.basename(appPath), sim);
 }
 
-async function buildExpoIosWithoutLaunch(appPath: string, simulator?: string): Promise<void> {
-  await ensureExpoIosNativeProjectReady(appPath);
-
+async function buildAndInstallIos(appPath: string, appName: string, simulator?: string): Promise<void> {
   const iosDirPath = path.join(appPath, "ios");
-  const appName = getExpoAppName(appPath);
-  const workspacePath = resolveExpoWorkspacePath(iosDirPath, appName);
-  const scheme = resolveExpoScheme(appPath, workspacePath, appName);
+  const workspacePath = resolveWorkspacePath(iosDirPath, appName);
+  const scheme = resolveScheme(appPath, workspacePath, appName);
   const targetSimulator = resolveSimulator(simulator);
   const derivedDataPath = path.join(iosDirPath, "build");
 
@@ -144,7 +136,7 @@ function getExpoAppName(appPath: string): string {
   return path.basename(appPath);
 }
 
-function resolveExpoWorkspacePath(iosDirPath: string, appName: string): string {
+function resolveWorkspacePath(iosDirPath: string, appName: string): string {
   const workspaces = listWorkspaces(iosDirPath);
 
   if (workspaces.length === 0) {
@@ -172,7 +164,7 @@ function listWorkspaces(iosDirPath: string): string[] {
     .filter((name) => name.endsWith(".xcworkspace"));
 }
 
-function resolveExpoScheme(appPath: string, workspacePath: string, appName: string): string {
+function resolveScheme(appPath: string, workspacePath: string, appName: string): string {
   try {
     const output = execSync(
       `xcodebuild -list -json -workspace "${workspacePath}"`,

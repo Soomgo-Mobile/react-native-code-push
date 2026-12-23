@@ -20,7 +20,6 @@ import { execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import { extractBinaryBundle, getJsBundleName, sha256OfFile, type Platform } from "./binary-patch-fixtures";
-import { isExpoApp } from "./build-app";
 
 /** Record both export hooks write next to the bundle they copied. */
 const EXPORT_RECORD_NAME = "binary-patch-base.json";
@@ -234,13 +233,9 @@ function readIosBuildSettings(appPath: string): Record<string, string> | undefin
     "-json",
   ];
 
-  // An Expo app is built into the project's own derived data rather than the shared one,
-  // and its build settings only say so when the build is described the same way. Which of
-  // the two a build uses is decided by the same question `buildApp` asks - a leftover
-  // `ios/build` from some earlier build answers nothing.
-  if (isExpoApp(appPath)) {
-    args.push("-derivedDataPath", path.join(iosDir, "build"));
-  }
+  // `buildApp` builds into the project's own derived data rather than the shared one,
+  // and the build settings only say so when the build is described the same way.
+  args.push("-derivedDataPath", path.join(iosDir, "build"));
 
   try {
     // Asking for build settings without naming a device makes xcodebuild list every
