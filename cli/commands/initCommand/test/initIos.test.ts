@@ -1,5 +1,8 @@
-import { modifyObjectiveCAppDelegate, modifySwiftAppDelegate } from "../initIos.js";
-import { expect, describe, it} from "@jest/globals";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { findAppDelegate, modifyObjectiveCAppDelegate, modifySwiftAppDelegate } from "../initIos.js";
+import { afterEach, expect, describe, it} from "@jest/globals";
 
 // https://github.com/react-native-community/template/blob/0.80.2/template/ios/HelloWorld/AppDelegate.swift
 const swiftTemplate = `
@@ -95,5 +98,66 @@ describe('iOS init command - pure functions', () => {
         expect(modifiedContent).toContain('#import <CodePush/CodePush.h>');
         expect(modifiedContent).toContain('[CodePush bundleURL]');
         expect(modifiedContent).not.toContain('[[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];');
+    });
+
+    it('should replace the Objective-C bundle URL when CodePush is already imported', () => {
+        const imported = objcTemplate.replace('#import "AppDelegate.h"\n', '#import "AppDelegate.h"\n#import <CodePush/CodePush.h>\n');
+        expect(modifyObjectiveCAppDelegate(imported)).toBe(modifyObjectiveCAppDelegate(objcTemplate));
+    });
+});
+
+// https://github.com/react-native-community/template/blob/0.88-stable/template/ios/HelloWorld/AppDelegate.swift
+const swiftAppDelegateWithScene = `
+import UIKit
+
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    true
+  }
+}
+`;
+
+const swiftSceneDelegate = `
+class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate {
+  override func bundleURL() -> URL? {
+    #if DEBUG
+    RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+    #else
+    Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+    #endif
+  }
+}
+`;
+
+describe('iOS init command - finding the bundle URL file', () => {
+    let dir: string;
+
+    afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+    function makeAppDir(files: Record<string, string>) {
+        dir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-push-init-ios-'));
+        for (const [name, content] of Object.entries(files)) {
+            fs.writeFileSync(path.join(dir, name), content);
+        }
+    }
+
+    it('should pick SceneDelegate when it overrides bundleURL (RN 0.88+)', () => {
+        makeAppDir({ 'AppDelegate.swift': swiftAppDelegateWithScene, 'SceneDelegate.swift': swiftSceneDelegate });
+        expect(findAppDelegate(dir)).toBe(path.join(dir, 'SceneDelegate.swift'));
+        expect(modifySwiftAppDelegate(swiftSceneDelegate)).toContain('CodePush.bundleURL()');
+    });
+
+    it('should pick AppDelegate when it overrides bundleURL', () => {
+        makeAppDir({ 'AppDelegate.swift': swiftTemplate });
+        expect(findAppDelegate(dir)).toBe(path.join(dir, 'AppDelegate.swift'));
+    });
+
+    it('should fall back to AppDelegate when no file overrides bundleURL', () => {
+        makeAppDir({ 'AppDelegate.swift': swiftAppDelegateWithScene });
+        expect(findAppDelegate(dir)).toBe(path.join(dir, 'AppDelegate.swift'));
     });
 });

@@ -16,9 +16,9 @@ export async function initIos(diffUpdates = false) {
     const appDelegatePath = findAppDelegate(path.join(projectDir, projectName));
 
     // The export hook below lives in the Xcode project alone, so an app that keeps its
-    // bundle URL somewhere other than the template's AppDelegate still gets it.
+    // bundle URL somewhere other than the template's AppDelegate or SceneDelegate still gets it.
     if (!appDelegatePath) {
-        console.warn('warn: Could not find AppDelegate file. Return `CodePush.bundleURL()` as the JS bundle URL yourself.');
+        console.warn('warn: Could not find AppDelegate or SceneDelegate file. Return `CodePush.bundleURL()` as the JS bundle URL yourself.');
     } else if (appDelegatePath.endsWith('.swift')) {
         await setupSwift(appDelegatePath, projectDir, projectName);
     } else {
@@ -52,29 +52,28 @@ export async function initIos(diffUpdates = false) {
     console.log('log: Please run `cd ios && pod install` to complete the setup.');
 }
 
-function findAppDelegate(searchPath: string) {
+export function findAppDelegate(searchPath: string) {
     if (!fs.existsSync(searchPath)) return null;
-    const files = fs.readdirSync(searchPath);
-    const appDelegateFile = files.find(file => file.startsWith('AppDelegate') && (file.endsWith('.m') || file.endsWith('.mm') || file.endsWith('.swift')));
-    return appDelegateFile ? path.join(searchPath, appDelegateFile) : null;
+    const candidates = fs.readdirSync(searchPath)
+        .filter(file => (file.startsWith('AppDelegate') && (file.endsWith('.m') || file.endsWith('.mm') || file.endsWith('.swift'))) || file === 'SceneDelegate.swift')
+        .map(file => path.join(searchPath, file));
+    // RN 0.88+ templates override bundleURL() in SceneDelegate, earlier ones in AppDelegate.
+    return candidates.find(file => fs.readFileSync(file, 'utf-8').includes('bundleURL')) ?? candidates[0] ?? null;
 }
 
 export function modifyObjectiveCAppDelegate(appDelegateContent: string) {
     const IMPORT_STATEMENT = '#import <CodePush/CodePush.h>';
-    if (appDelegateContent.includes(IMPORT_STATEMENT)) {
-        console.log('log: AppDelegate already has CodePush imported.');
-        return appDelegateContent;
-    }
+    const contentWithImport = appDelegateContent.includes(IMPORT_STATEMENT)
+        ? appDelegateContent
+        : appDelegateContent.replace('#import "AppDelegate.h"\n', `#import "AppDelegate.h"\n${IMPORT_STATEMENT}\n`);
 
-    return appDelegateContent
-        .replace('#import "AppDelegate.h"\n', `#import "AppDelegate.h"\n${IMPORT_STATEMENT}\n`)
+    return contentWithImport
         .replace('[[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];', '[CodePush bundleURL];');
 }
 
 export function modifySwiftAppDelegate(appDelegateContent: string) {
     const CODEPUSH_CALL_STATEMENT = 'CodePush.bundleURL()';
     if (appDelegateContent.includes(CODEPUSH_CALL_STATEMENT)) {
-        console.log('log: AppDelegate.swift already configured for CodePush.');
         return appDelegateContent;
     }
 
@@ -86,7 +85,7 @@ async function setupObjectiveC(appDelegatePath: string) {
     const appDelegateContent = fs.readFileSync(appDelegatePath, 'utf-8');
     const newContent = modifyObjectiveCAppDelegate(appDelegateContent);
     fs.writeFileSync(appDelegatePath, newContent);
-    console.log('log: Successfully updated AppDelegate.m/mm.');
+    logResult(appDelegatePath, newContent !== appDelegateContent, newContent.includes('[CodePush bundleURL]'));
 }
 
 async function setupSwift(appDelegatePath: string, projectDir: string, projectName: string) {
@@ -99,7 +98,16 @@ async function setupSwift(appDelegatePath: string, projectDir: string, projectNa
     const appDelegateContent = fs.readFileSync(appDelegatePath, 'utf-8');
     const newContent = modifySwiftAppDelegate(appDelegateContent);
     fs.writeFileSync(appDelegatePath, newContent);
-    console.log('log: Successfully updated AppDelegate.swift.');
+    logResult(appDelegatePath, newContent !== appDelegateContent, newContent.includes('CodePush.bundleURL()'));
+}
+
+function logResult(filePath: string, changed: boolean, configured: boolean) {
+    const fileName = path.basename(filePath);
+    if (configured) {
+        console.log(changed ? `log: Successfully updated ${fileName}.` : `log: ${fileName} already configured for CodePush.`);
+    } else {
+        console.warn(`warn: Could not find the release bundle URL in ${fileName}. Return \`CodePush.bundleURL()\` as the JS bundle URL yourself.`);
+    }
 }
 
 async function ensureBridgingHeader(projectDir: string, projectName: string) {

@@ -23,7 +23,7 @@ jest.mock("@expo/config-plugins/build/ios/Paths", () => ({
 }), { virtual: true });
 
 const withCodePush = require("../withCodePush.js");
-const fixturePath = path.resolve(__dirname, "../../../Examples/RN0773/ios/RN0773.xcodeproj/project.pbxproj");
+const fixturePath = path.resolve(__dirname, "../../../Examples/RN0803/ios/RN0803.xcodeproj/project.pbxproj");
 const exportScript = `"$("$NODE_BINARY" --print "require('path').dirname(require.resolve('@bravemobile/react-native-code-push/package.json')) + '/scripts/export-embedded-bundle.sh'")"`;
 
 describe("Expo diff update setup", () => {

@@ -10,7 +10,7 @@ import { initAndroid } from "../initAndroid.js";
 import { initIos } from "../initIos.js";
 import "../index.js";
 
-const fixturePath = path.resolve(__dirname, "../../../../Examples/RN0773/ios/RN0773.xcodeproj/project.pbxproj");
+const fixturePath = path.resolve(__dirname, "../../../../Examples/RN0803/ios/RN0803.xcodeproj/project.pbxproj");
 const exportScript = '"$SRCROOT/../node_modules/@bravemobile/react-native-code-push/scripts/export-embedded-bundle.sh"';
 let projectDir: string;
 let gradlePath: string;
@@ -30,10 +30,10 @@ describe("diff update init", () => {
         fs.writeFileSync(path.join(javaDir, "MainApplication.kt"), 'import com.microsoft.codepush.react.CodePush\n// CodePush.getJSBundleFile()\n');
         gradlePath = path.join(projectDir, "android/app/build.gradle");
         fs.writeFileSync(gradlePath, 'apply plugin: "com.android.application"\napply plugin: "com.facebook.react"\n');
-        const iosDir = path.join(projectDir, "ios/RN0773");
+        const iosDir = path.join(projectDir, "ios/RN0803");
         fs.mkdirSync(iosDir, { recursive: true });
         fs.writeFileSync(path.join(iosDir, "AppDelegate.m"), '#import <CodePush/CodePush.h>\n');
-        projectPath = path.join(projectDir, "ios/RN0773.xcodeproj/project.pbxproj");
+        projectPath = path.join(projectDir, "ios/RN0803.xcodeproj/project.pbxproj");
         fs.mkdirSync(path.dirname(projectPath), { recursive: true });
         fs.copyFileSync(fixturePath, projectPath);
         jest.spyOn(process, "cwd").mockReturnValue(projectDir);
@@ -72,7 +72,7 @@ describe("diff update init", () => {
     });
 
     it("adds the export hook for a Swift app", async () => {
-        const appDir = path.join(projectDir, "ios/RN0773");
+        const appDir = path.join(projectDir, "ios/RN0803");
         fs.unlinkSync(path.join(appDir, "AppDelegate.m"));
         fs.writeFileSync(path.join(appDir, "AppDelegate.swift"), "CodePush.bundleURL()\n");
         await initIos(true);
@@ -83,7 +83,7 @@ describe("diff update init", () => {
 
     it("adds the export hook for an app whose AppDelegate is not where the template keeps it", async () => {
         // An app that moved to a SceneDelegate, say: the hook only needs the Xcode project.
-        fs.unlinkSync(path.join(projectDir, "ios/RN0773/AppDelegate.m"));
+        fs.unlinkSync(path.join(projectDir, "ios/RN0803/AppDelegate.m"));
         jest.spyOn(console, "warn").mockImplementation(() => {});
         await initIos(true);
         const project = readProject();
